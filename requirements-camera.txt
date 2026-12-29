@@ -1,0 +1,3 @@
+pyrealsense2-macosx==2.56.5
+numpy==2.0.2
+Pillow==11.3.0
