@@ -1,6 +1,10 @@
 # R1-7a 网页控制台 · macOS 配置说明
 
-在 R1-7a Web Console 1.1.0 的基础上增加双机位预览、画面放大和 RealSense D435。默认配置为右臂。仓库包含网页、轻量预览后端和相机服务。原版 macOS 可执行程序、FTDI 驱动和 Python 虚拟环境需在本机准备。
+本项目基于[宇树 R1-7a 图形化控制台（带夹爪）](https://support.unitree.com/home/zh/R1-7a/Graphical%20Console%20%28with%20Gripper%29) 的 macOS 1.1.0 版修改，默认配置为右臂。
+
+宇树原版安装包已经包含网页和控制后端。我们在原版网页上保留了三维模型、关节点动和夹爪控制，增加了双机位预览、画面放大和 RealSense D435 相机服务。连接真机时，修改后的网页仍通过原有 HTTP 接口调用宇树后端。
+
+仓库另附轻量预览程序 preview.py，方便没有原版安装包的用户试用界面。使用宇树原版模拟器或真机时，请按第 3 节配置后端。
 
 ## 1. 克隆后直接预览
 
@@ -33,7 +37,11 @@ bash 启动模拟臂.command --port 8422
 
 ## 3. 接入原版模拟器和真机
 
-从可信渠道取得 r1_7a_web_console-1.1.0-macos 解压目录。公开的 [宇树底层 SDK](https://github.com/unitreerobotics/r1-7a_sdk) 与这里的网页后端是不同组件。以下命令在仓库根目录运行，按实际位置调整第一行。
+打开[宇树官方文档 · R1-7a 图形化控制台（带夹爪）](https://support.unitree.com/home/zh/R1-7a/Graphical%20Console%20%28with%20Gripper%29)，下载并解压 macOS 版控制台。本项目使用的版本为 `r1_7a_web_console-1.1.0-macos`。
+
+**只复制原版 bin 目录中的两个后端程序，保留本仓库的 web 目录和启动脚本。** 如果用原版网页覆盖 web，新增的相机界面就会消失。无需另行编译底层 SDK。
+
+在仓库根目录运行以下命令，第一行改为实际解压路径。
 
 ```bash
 SRC="$HOME/Downloads/r1_7a_web_console-1.1.0-macos"
