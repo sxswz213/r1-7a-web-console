@@ -1,0 +1,9 @@
+{
+  "stroke_m": [0.0, 0.044],
+  "kp": 5.0,
+  "kd": 0.05,
+  "speed_mps": 0.02,
+  "accel_mps2": 0.2,
+  "tau_grip": 0.03,
+  "_note": "stroke = 0.044 m 来自 config/joint_calib_right.txt 第 8 行：scale 0.00816326 × 5.39 rad。kp/kd 与官方 test_arm_lowlevel.cpp 的 gripper_kp/gripper_kd 一致。tau_grip 是轻柔抓取时的力矩阈值（输出端 N·m），真机上按物体软硬调。"
+}

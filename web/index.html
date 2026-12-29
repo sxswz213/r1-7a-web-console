@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R1-7a 控制台 · Dex1-1 夹爪</title>
+<style>
+  :root{
+    --bg:#02020C; --bg-2:#06060F; --surface:#0C0D16; --surface-2:#12141F;
+    --hair:rgba(255,255,255,.08); --hair-strong:rgba(255,255,255,.14); --hair-hover:rgba(255,255,255,.24);
+    --text:#FFFFFF; --text-2:#C4C7D4; --text-3:#9EA1B1; --text-4:#6A6F7C;
+    --accent:#0088FF; --accent-2:#1677FF; --accent-solid:#0072DB; --accent-soft:rgba(0,136,255,.12);
+    --ok:#3CC27E; --ok-soft:rgba(60,194,126,.13);
+    --warn:#F0A030; --warn-soft:rgba(240,160,48,.11);
+    --bad:#E5484D; --bad-soft:rgba(229,72,77,.14);
+    --radius:10px; --radius-sm:6px;
+    --mono:ui-monospace,"Cascadia Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+    --sans:"Segoe UI","Microsoft YaHei","Noto Sans SC","PingFang SC",system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{height:100%}
+  body{margin:0;min-height:100%;background:var(--bg);color:var(--text-2);
+       font:13px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+  /* 大屏等比缩放：--ui-scale 由脚本按视口尺寸写入，这里只读取 */
+  #ui{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100vh;
+      zoom:var(--ui-scale,1)}
+  body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(920px 520px at 10% -14%, rgba(0,136,255,.10), transparent 62%),
+      radial-gradient(720px 420px at 100% -4%, rgba(22,119,255,.06), transparent 58%),
+      linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px);
+    background-size:auto,auto,48px 48px,48px 48px}
+  header.top,main.app{position:relative;z-index:1}
+
+  /* ---------- 顶栏 ---------- */
+  header.top{display:flex;align-items:center;gap:10px;height:54px;padding:0 16px;
+    background:rgba(6,6,15,.82);border-bottom:1px solid var(--hair);
+    backdrop-filter:blur(10px);position:sticky;top:0;z-index:20}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+  .mark{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;flex:0 0 auto;
+    background:linear-gradient(145deg, rgba(0,136,255,.30), rgba(0,136,255,.06));
+    border:1px solid rgba(0,136,255,.45);color:#4FA8FF}
+  .mark svg{width:17px;height:17px}
+  h1{font-size:16px;line-height:1;margin:0;font-weight:600;color:var(--text);
+     letter-spacing:.02em;white-space:nowrap}
+  .vsep{width:1px;height:18px;background:var(--hair-strong);margin:0 2px}
+  .top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+
+  .pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;
+    border:1px solid var(--hair);background:rgba(255,255,255,.035);color:var(--text-3);
+    font-size:11.5px;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.9}
+  #meta::before,#ee-pill::before{display:none}
+  #meta{font-family:var(--mono);letter-spacing:.02em;color:var(--text-3)}
+  .pill.on{color:#63D99A;background:var(--ok-soft);border-color:rgba(60,194,126,.42)}
+  .pill.sim{color:#FFC46B;background:var(--warn-soft);border-color:rgba(240,160,48,.42)}
+
+  /* ---------- 按钮 ---------- */
+  button{appearance:none;height:32px;padding:0 12px;border-radius:6px;
+    background:rgba(255,255,255,.045);border:1px solid var(--hair-strong);color:var(--text);
+    font:500 12.5px/1 var(--sans);letter-spacing:.01em;cursor:pointer;white-space:nowrap;
+    transition:background .14s ease,border-color .14s ease,color .14s ease,box-shadow .14s ease,transform .06s ease}
+  button:hover:not(:disabled){background:rgba(255,255,255,.085);border-color:var(--hair-hover)}
+  button:active:not(:disabled){transform:translateY(.5px)}
+  button:disabled{opacity:.38;cursor:not-allowed}
+  button:focus-visible{outline:none;box-shadow:0 0 0 2px var(--bg),0 0 0 4px rgba(0,136,255,.72)}
+  button.primary{background:var(--accent-solid);border-color:var(--accent);color:#fff;
+    box-shadow:0 6px 16px rgba(0,136,255,.20)}
+  button.primary:hover:not(:disabled){background:var(--accent);border-color:#2A9BFF}
+  header .top-actions button{padding:0 13px}
+  #btn-disc{color:var(--text-2)}
+  #btn-disc:hover:not(:disabled){color:var(--text)}
+  button.is-sim{background:rgba(240,160,48,.16);border-color:rgba(240,160,48,.6);color:#FFD08A}
+  button.is-sim:hover:not(:disabled){background:rgba(240,160,48,.24);border-color:rgba(240,160,48,.8)}
+  button.is-real{background:rgba(60,194,126,.15);border-color:rgba(60,194,126,.6);color:#7FE0AC}
+  button.is-real:hover:not(:disabled){background:rgba(60,194,126,.23);border-color:rgba(60,194,126,.8)}
+
+  /* ---------- 主体栅格 ---------- */
+  main.app{display:grid;gap:12px;padding:12px 16px 14px;max-width:1560px;margin:0 auto;
+    flex:1 1 auto;align-content:center;
+    grid-template-columns:minmax(0,.95fr) minmax(0,1.4fr) minmax(0,.95fr);
+    grid-template-rows:auto auto;
+    grid-template-areas:"banner banner banner" "view ctrl side";align-items:stretch}
+  .banner{grid-area:banner}
+  .col{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+  .view-col{grid-area:view}
+  .ctrl-col{grid-area:ctrl}
+  .side-col{grid-area:side}
+
+  /* ---------- 安全提示条 ---------- */
+  .banner{display:flex;align-items:flex-start;gap:9px;padding:7px 12px;border-radius:8px;
+    background:linear-gradient(90deg, rgba(240,160,48,.12), rgba(240,160,48,.04));
+    border:1px solid rgba(240,160,48,.26);color:#E7C58E;font-size:12px;line-height:1.5}
+  .banner b{color:#FFD79B;font-weight:600}
+  .banner-ico{flex:0 0 auto;display:grid;place-items:center;width:16px;height:16px;margin-top:1px;
+    border-radius:50%;background:rgba(240,160,48,.92);color:#1A1206;font:700 11px/1 var(--sans)}
+
+  /* ---------- 卡片 ---------- */
+  .card{background:linear-gradient(180deg, rgba(15,17,28,.94), rgba(11,12,21,.98));
+    border:1px solid var(--hair);border-radius:var(--radius);padding:11px 13px 12px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.035), 0 10px 28px rgba(0,0,0,.25);
+    display:flex;flex-direction:column;min-width:0}
+  .card h2{display:flex;align-items:center;gap:8px;margin:0 0 9px;font-size:13px;font-weight:600;
+    color:var(--text);letter-spacing:.03em;line-height:1.3;min-height:22px;flex-wrap:wrap}
+  .ico-wrap{display:grid;place-items:center;width:22px;height:22px;border-radius:5px;flex:0 0 auto;
+    background:var(--accent-soft);color:#59A9FF;border:1px solid rgba(0,136,255,.22)}
+  .ico-wrap svg{width:13px;height:13px}
+  .card h2 .hint{margin-left:auto;font-size:11px;font-weight:400;color:var(--text-3);
+    letter-spacing:0;text-align:right;line-height:1.35}
+  #grip-state{padding:1px 7px;border:1px solid var(--hair);border-radius:999px;background:rgba(255,255,255,.035)}
+
+  /* ---------- 三维视图 ---------- */
+  .card-view{flex:1 1 auto}
+  .view3d{position:relative;flex:1 1 auto;height:auto;min-height:300px;border-radius:8px;overflow:hidden;
+    border:1px solid var(--hair);background:#06070D}
+  /* 画布绝对定位脱离文档流：canvas 的 width/height 属性随设备像素比变化，若参与父级
+     固有尺寸计算，会在每次缩放/改窗口时把 .view3d 撑高，三栏随之错位。 */
+  .view3d canvas{position:absolute;left:0;top:0;display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+  .view3d canvas:active{cursor:grabbing}
+  .v3hud{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+  .v3hud>div{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:5px;
+    background:rgba(2,2,12,.62);border:1px solid rgba(255,255,255,.07);
+    font-size:11px;color:var(--text-3);line-height:1.3}
+  .v3hud b{color:var(--text-2);font:500 11px/1.3 var(--mono);font-variant-numeric:tabular-nums}
+  .v3msg{position:absolute;right:10px;bottom:8px;max-width:70%;text-align:right;font-size:11px;
+    color:#FFC46B;pointer-events:none;text-shadow:0 1px 2px #000;line-height:1.4}
+  .v3msg:empty{display:none}
+
+  /* ---------- 日志 ---------- */
+  /* 日志内容不参与三栏高度计算：flex-basis 取 0、高度由右栏剩余空间决定，超出部分在 .log 内部滚动 */
+  .card-log{flex:1 1 0;min-height:0}
+  .log{flex:1 1 0;height:0;min-height:0;overflow:auto;padding:8px 10px;border-radius:6px;background:rgba(0,0,0,.28);
+    border:1px solid var(--hair);font:12px/1.6 var(--mono);color:var(--text-3);
+    white-space:pre-wrap;word-break:break-word;
+    scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.16) transparent}
+  .log::-webkit-scrollbar{width:8px;height:8px}
+  .log::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:4px}
+  .log::-webkit-scrollbar-track{background:transparent}
+
+  /* ---------- 关节 ---------- */
+  #joints{display:flex;flex-direction:column;gap:1px}
+  .joint{display:grid;grid-template-columns:34px minmax(0,1fr) 66px 26px 26px;gap:8px;
+    align-items:center;height:30px;padding:0 4px;border-radius:6px;transition:background .12s ease}
+  .joint:hover{background:rgba(255,255,255,.028)}
+  .joint b{font:600 12px/1 var(--mono);color:var(--text-2);letter-spacing:.02em}
+  .joint .val{font:500 13px/1 var(--mono);font-variant-numeric:tabular-nums;text-align:right;color:var(--text)}
+  .joint .val.stale{color:var(--text-4);font-style:italic}
+  .joint .val.stale::after{content:"·";margin-left:2px;color:var(--warn)}
+  .slwrap{position:relative;display:flex;align-items:center;min-width:0}
+  .slwrap input{display:block}
+  .zero{display:none;position:absolute;top:50%;width:2px;height:10px;margin-top:-5px;
+    border-radius:1px;background:rgba(255,255,255,.62);transform:translateX(-50%);pointer-events:none}
+  .slwrap.has-zero .zero{display:block}
+  .mini{width:26px;height:26px;padding:0;border-radius:6px;display:grid;place-items:center;
+    font-size:15px;line-height:1;color:var(--text-2);background:rgba(255,255,255,.04);border:1px solid var(--hair)}
+  .mini:hover:not(:disabled){color:var(--text);border-color:rgba(0,136,255,.5);background:var(--accent-soft)}
+
+  /* ---------- 滑块 ---------- */
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;margin:0;
+    background:transparent;cursor:pointer;--fill:0%}
+  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:999px;
+    background:linear-gradient(90deg,var(--accent) 0 var(--fill),rgba(255,255,255,.12) var(--fill) 100%)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;
+    border-radius:50%;background:#EAF3FF;border:2px solid var(--accent-solid);
+    box-shadow:0 1px 4px rgba(0,0,0,.5);transition:transform .1s ease, box-shadow .1s ease}
+  input[type=range]:hover:not(:disabled)::-webkit-slider-thumb{transform:scale(1.1);
+    box-shadow:0 0 0 4px rgba(0,136,255,.16)}
+  input[type=range]:focus-visible{outline:none}
+  input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(0,136,255,.45)}
+  input[type=range]:disabled{opacity:.4;cursor:not-allowed}
+
+  /* ---------- 数值行 / 按钮组 ---------- */
+  .kv{display:flex;justify-content:space-between;align-items:center;gap:10px;
+    padding:3px 0;font-size:12px;line-height:1.4;color:var(--text-3)}
+  .kv span:last-child{color:var(--text);font-weight:500;font-variant-numeric:tabular-nums;text-align:right}
+  .kv span:last-child.fault{color:#FF8A8D;font-weight:600}
+  .kv span.ok{color:#63D99A}
+  .kv span.warnv{color:#FFC46B}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr}
+  .stat-grid .kv{padding:3px 0}
+  .stat-grid .kv span:first-child{white-space:nowrap}
+  .stat-grid .kv span:last-child{white-space:nowrap}
+  .stat-grid .kv:nth-child(odd){padding-right:11px;border-right:1px solid rgba(255,255,255,.07)}
+  .stat-grid .kv:nth-child(even){padding-left:12px}
+  .delta-row{padding:2px 0 0;margin-bottom:2px}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+  .btns.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .btns .wide{grid-column:1/-1}
+  .btns button{height:30px;padding:0 10px;font-size:12.5px}
+
+  /* ---------- 说明 ---------- */
+  .note{font-size:12px;line-height:1.6;color:var(--text-3);margin:8px 0 0}
+  .note b{color:var(--text-2);font-weight:600}
+  .spec{margin-top:8px;padding:7px 10px;border-left:2px solid rgba(0,136,255,.35);
+    background:rgba(255,255,255,.02);border-radius:0 6px 6px 0;font-size:12px;line-height:1.62;color:var(--text-3)}
+  .spec b{color:var(--text-2);font-weight:600;margin-right:5px}
+
+  /* ---------- 整组目标 ---------- */
+  .grp{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:6px}
+  .grp-item{display:flex;flex-direction:column;gap:1px;background:rgba(255,255,255,.03);
+    border:1px solid var(--hair);border-radius:6px;padding:4px 7px 5px;
+    transition:border-color .12s ease,background .12s ease,box-shadow .12s ease}
+  .grp-item span{font:500 11px/1.3 var(--mono);color:var(--text-3);letter-spacing:.03em}
+  .grp-item input{width:100%;min-width:0;padding:0;background:transparent;border:0;outline:none;
+    color:var(--text);text-align:right;font:500 13px/1.5 var(--mono);font-variant-numeric:tabular-nums}
+  .grp-item input::placeholder{color:var(--text-4)}
+  .grp-item:focus-within{border-color:var(--accent);background:rgba(0,136,255,.08);
+    box-shadow:0 0 0 2px rgba(0,136,255,.16)}
+  .grp-item.over{border-color:var(--warn);background:rgba(240,160,48,.07)}
+  .grp-item.over input{color:var(--warn)}
+
+  /* ---------- 夹爪 ---------- */
+  .grip-row{display:grid;grid-template-columns:34px minmax(0,1fr) 70px;gap:8px;align-items:center;
+    height:28px;padding:0 4px}
+  .grip-row b{font-size:12px;font-weight:600;color:var(--text-2)}
+  .grip-row .val{font:500 13px/1 var(--mono);font-variant-numeric:tabular-nums;text-align:right;color:var(--text)}
+  .grip-fb{display:grid;grid-template-columns:34px minmax(0,1fr) 70px;gap:8px;align-items:center;
+    margin:2px 4px 8px}
+  .grip-fb>span{font-size:11px;color:var(--text-3);line-height:1.2}
+  .grip-bar{height:4px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+  .grip-bar i{display:block;height:100%;border-radius:999px;
+    background:linear-gradient(90deg,var(--accent-solid),var(--accent));width:0;
+    transition:width .12s linear}
+  .grip-off{opacity:.5}
+
+  /* ---------- 急停 ---------- */
+  .estop-wrap{margin-top:auto;display:flex;align-items:center;justify-content:flex-end;gap:12px;
+    padding:2px 2px 0;position:sticky;bottom:8px}
+  .estop-tip{display:flex;flex-direction:column;gap:2px;text-align:right;line-height:1.35}
+  .estop-tip b{font-size:12px;font-weight:600;color:var(--text-2)}
+  .estop-tip span{font-size:11px;color:var(--text-3)}
+  #estop{width:82px;height:82px;flex:0 0 auto;padding:0;border-radius:50%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    background:radial-gradient(circle at 34% 28%, #FF6B6E 0%, #E5484D 38%, #B9272C 72%, #7E1418 100%);
+    border:3px solid #560E11;color:#fff;letter-spacing:1px;
+    box-shadow:0 0 0 5px rgba(229,72,77,.12), 0 10px 24px rgba(0,0,0,.55),
+               inset 0 -4px 8px rgba(0,0,0,.35), inset 0 2px 3px rgba(255,255,255,.22);
+    transition:transform .08s ease, box-shadow .14s ease, filter .14s ease}
+  #estop span{font-size:16px;line-height:1.1;font-weight:700}
+  #estop small{font:600 9px/1 var(--mono);letter-spacing:1.5px;opacity:.82}
+  #estop:hover{filter:brightness(1.08);
+    box-shadow:0 0 0 6px rgba(229,72,77,.18), 0 12px 28px rgba(0,0,0,.6),
+               inset 0 -4px 8px rgba(0,0,0,.35), inset 0 2px 3px rgba(255,255,255,.22)}
+  #estop:active{transform:scale(.96)}
+  #estop:focus-visible{outline:none;
+    box-shadow:0 0 0 3px var(--bg), 0 0 0 6px #FF8A8D, 0 10px 24px rgba(0,0,0,.55)}
+  .fault{color:#FF8A8D;font-weight:600}
+
+  @media (min-width:1200px){
+    /* 宽屏卡片布局 */
+    .view-col .card-view{flex:0 0 auto}
+    .view-col .card-grip{flex:1 1 auto}
+    .ctrl-col .card-group{flex:1 1 auto}
+  }
+  .card-grip .grip-fb{margin-bottom:6px}
+  .card-grip .spec{margin-top:6px}
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width:1199px){
+    main.app{grid-template-columns:minmax(0,1fr) 330px;
+      grid-template-rows:auto auto auto;
+      grid-template-areas:"banner banner" "view side" "ctrl side"}
+    .card-view .view3d{min-height:320px}
+  }
+  @media (max-width:899px){
+    main.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;
+      grid-template-areas:"banner" "view" "ctrl" "side";min-height:0}
+    .card-view{height:auto}
+    .card-view .view3d{height:auto;flex:none;aspect-ratio:4/3;min-height:0}
+    header.top{height:auto;min-height:54px;flex-wrap:wrap;padding:8px 12px}
+    .card-view{min-height:0}
+    /* 单列堆叠时右栏不再有确定高度，日志改为固定高度、内部滚动 */
+    .card-log{flex:0 0 auto}
+    .log{flex:none;height:210px}
+  }
+  @media (max-width:640px){
+    main.app{padding:10px;gap:10px}
+    .col{gap:10px}
+    .card{padding:10px 10px 11px}
+    .grp{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .vsep{display:none}
+    .top-actions{width:100%;margin-left:0}
+    .top-actions button{flex:1}
+  }
+
+  main.app{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(460px,1.25fr);
+    grid-template-rows:auto auto auto auto 1fr;
+    grid-template-areas:"banner banner banner" "depth depth controls" "topcam sidecam controls" "model status controls" "model logs controls";align-content:start}
+  main.app>.col{display:contents}
+  main.app>.ctrl-col{display:flex;grid-area:controls}
+  .card-view{grid-area:model}
+  .card-status{grid-area:status}
+  .card-log{grid-area:logs;min-height:145px}
+  .ctrl-col .estop-wrap{position:sticky;top:4px;z-index:5;background:#200f19;margin:0}
+  .cam:first-of-type{grid-area:topcam}
+  .cam+.cam{grid-area:sidecam}
+  .cam select{width:100%;min-width:0;color-scheme:dark;background:#101727;color:var(--text);border:1px solid var(--hair-strong);border-radius:6px;padding:6px;font-size:12px}
+  .cam button{margin-left:auto;color:#77bdff;background:var(--accent-soft);font-size:12px;padding:4px 12px;height:28px}
+  .cam-frame{position:relative;aspect-ratio:16/9;background:#050810;border-radius:7px;margin:8px 0;overflow:hidden;display:grid;place-items:center}
+  .cam-frame video{position:absolute;width:100%;height:100%;object-fit:contain;background:black}
+  .cam-frame span{color:var(--text-3);font-size:13px}
+  .cam output{font-size:12px;color:var(--text-2);min-height:18px}
+  .cam.live output{color:var(--ok)}
+  @media(max-width:1099px){
+    main.app{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;
+      grid-template-areas:"banner banner" "depth depth" "topcam sidecam" "model controls" "status controls" "logs controls"}
+  }
+  @media(max-width:760px){
+    main.app{grid-template-columns:minmax(0,1fr);grid-template-areas:"banner" "depth" "topcam" "sidecam" "controls" "status" "model" "logs"}
+  }
+  .cam-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+  .cam-tools button{margin:0;padding:4px 10px}
+  .cam-tools button:last-child{margin-left:auto}
+  .cam-tools small{color:var(--text-2)}
+  .cam-frame.zoomed{cursor:grab;touch-action:none}
+  .cam-frame.zoomed:active{cursor:grabbing}
+  @media(min-width:1100px){
+    main.app[data-focus="A"]{grid-template-areas:"banner banner banner" "depth depth controls" "topcam topcam controls" "sidecam status controls" "model logs controls"}
+    main.app[data-focus="B"]{grid-template-areas:"banner banner banner" "depth depth controls" "sidecam sidecam controls" "topcam status controls" "model logs controls"}
+  }
+  @media(min-width:761px) and (max-width:1099px){
+    main.app[data-focus="A"]{grid-template-areas:"banner banner" "depth depth" "topcam topcam" "sidecam controls" "model controls" "status controls" "logs controls"}
+    main.app[data-focus="B"]{grid-template-areas:"banner banner" "depth depth" "sidecam sidecam" "topcam controls" "model controls" "status controls" "logs controls"}
+  }
+  @media(max-width:760px){.cam-tools button:last-child{display:none}}
+  #d435{grid-area:depth;font-size:12px;color:var(--text-2)}
+  #d435 h2{margin-bottom:6px}
+  #d-start{margin-left:auto;color:#77bdff;background:var(--accent-soft);padding:4px 12px;font-size:12px}
+  #d-live:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin-top:12px}
+  #d-live figure,#d-read{margin:0;padding:8px;background:#0a101c;border:1px solid var(--hair-strong);border-radius:10px;min-width:0}
+  #d-live figcaption{margin-bottom:7px;color:var(--text);font-weight:600}
+  #d-live canvas{width:100%;height:auto;display:block;border-radius:5px;background:#050810}
+  #d-cloud{touch-action:none;cursor:grab}
+  #d-image,#d-color{cursor:crosshair}
+  #d-xyz{white-space:pre;color:var(--ok);font:600 15px/1.5 monospace}
+  #d-read{line-height:1.6}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cube" viewBox="0 0 24 24">
+    <path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4L12 2.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M4 7.4 12 12l8-4.6M12 12v9.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24">
+    <path d="M4 7h10M18 7h2M4 17h2M10 17h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    <circle cx="8" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+  </symbol>
+  <symbol id="i-target" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    <circle cx="12" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24">
+    <path d="M7 3v18M17 3v18M7 8h5M10 5.8 12.2 8 10 10.2M17 16h-5M14 13.8 11.8 16 14 18.2"
+      fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24">
+    <path d="M3 12h4l2.5-6 4 12 2.5-6h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-term" viewBox="0 0 24 24">
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    <path d="M8 10l2.4 2L8 14M13 14h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+</svg>
+
+<div id="ui">
+<header class="top">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-cube"/></svg></span>
+    <h1>R1-7a 控制台</h1>
+    <span class="pill" id="meta">v1.1.0</span>
+    <span class="vsep" aria-hidden="true"></span>
+    <span id="pill" class="pill">未连接</span>
+    <span class="pill" id="ee-pill">末端：—</span>
+  </div>
+  <div class="top-actions">
+    <button id="btn-sim">连接模拟臂</button>
+    <button id="btn-real" class="primary">连接真机</button>
+    <button id="btn-disc" disabled>断开</button>
+  </div>
+</header>
+
+<main class="app">
+  <div class="banner" id="banner">
+    <span class="banner-ico" aria-hidden="true">!</span>
+    <span>默认速度 20°/s，单次点动 1.5°。急停会立即断使能 —— <b>失去使能后手臂会因自重下沉</b>，
+    这是这类协作臂的物理特性，不是抱闸；请先确认手臂运动范围内无障碍物。</span>
+  </div>
+
+  <section class="card cam">
+    <h2><span class="ico-wrap">A</span>俯视视角<button type="button" aria-pressed="false">开启预览</button></h2>
+    <select aria-label="俯视摄像头"><option value="">自动选择可用摄像头</option></select>
+    <div class="cam-frame"><span>从上方观察平面位置</span><video muted autoplay playsinline disablepictureinpicture hidden></video></div>
+    <output>仅本机预览 · 未开启</output>
+  </section>
+  <section class="card cam">
+    <h2><span class="ico-wrap">B</span>侧视视角<button type="button" aria-pressed="false">开启预览</button></h2>
+    <select aria-label="侧视摄像头"><option value="">自动选择可用摄像头</option></select>
+    <div class="cam-frame"><span>从侧面观察夹爪高度</span><video muted autoplay playsinline disablepictureinpicture hidden></video></div>
+    <output>仅本机预览 · 未开启</output>
+  </section>
+  <div class="card" id="d435">
+    <h2><span class="ico-wrap">D</span>RealSense D435 <button type="button" id="d-start">开启全部画面</button></h2>
+    <div id="d-note">点击启动 D435 · 如需授权，请在本机终端输入密码</div>
+    <div id="d-live" hidden>
+<figure><figcaption>RGB · 对齐深度</figcaption><canvas id="d-color" width="640" height="480"></canvas></figure>
+<figure><figcaption>深度 · 黄近蓝远</figcaption><canvas id="d-image" width="640" height="480"></canvas></figure>
+<figure><figcaption>左红外 · IR 1</figcaption><canvas id="d-left" width="640" height="480"></canvas></figure>
+<figure><figcaption>右红外 · IR 2</figcaption><canvas id="d-right" width="640" height="480"></canvas></figure>
+<figure><figcaption>三维点云 · RGB 着色</figcaption><canvas id="d-cloud" width="640" height="480"></canvas></figure>
+      <div id="d-read"><b id="d-info"></b><div id="d-xyz"></div>
+      点击彩色或深度图测量表面坐标。黑色深度无效。<br>点云可拖动旋转、滚轮缩放、双击复位。<br>关闭网页不会停止采集。</div>
+    </div>
+  </div>
+  <div class="col view-col">
+    <section class="card card-view">
+      <h2><span class="ico-wrap"><svg viewBox="0 0 24 24"><use href="#i-cube"/></svg></span>三维姿态</h2>
+      <div class="view3d">
+        <canvas id="c3" title="拖拽旋转 · 滚轮缩放 · 双击复位"></canvas>
+        <div class="v3hud">
+          <div><span>末端 X / Y / Z</span><b id="v3-tip">—</b></div>
+          <div><span>相机</span><b id="v3-cam">—</b></div>
+        </div>
+        <div class="v3msg" id="v3-msg">加载模型…</div>
+      </div>
+    </section>
+
+
+  </div>
+
+  <div class="col ctrl-col">
+    <div class="estop-wrap">
+      <div class="estop-tip"><b>紧急停止</b><span>立即断使能 · 快捷键 Esc</span></div>
+      <button id="estop" title="停止下发并断使能（快捷键 Esc）"><span>急停</span><small>ESC</small></button>
+    </div>
+    <section class="card card-joints">
+      <h2><span class="ico-wrap"><svg viewBox="0 0 24 24"><use href="#i-sliders"/></svg></span>关节控制<span class="hint">单位 ° · 点动 ±1.5°</span></h2>
+      <div id="joints"></div>
+      <div class="btns">
+        <button class="wide" id="btn-hold">保持当前位置 1 s</button>
+      </div>
+      <div class="spec"><b>参数与说明</b>滑块松手即为目标，按梯形速度曲线执行（加速度上限 6 rad/s²，仅受软限位约束）；中途停止需按急停。点动每次 ±1.5°，按实测角度闭环；接近限位时，离当前超过 3° 才内缩 0.5° 软限位，贴边保持与 ≤3° 微调保留原值。伺服环含等效刚度补偿与静差积分，目标先夹硬限位；关节读数在官方限位内显示，静止贴硬限位导致的微小越限在连接时按边界归零。默认速度 20°/s，需调整时用「速度设置」；填 0 为官方全速（J1–J4 172°/s、J5–J7 229°/s），首次使用全速前应清空周围 0.5 m。</div>
+    </section>
+
+    <section class="card card-grip" id="grip-card">
+      <h2><span class="ico-wrap"><svg viewBox="0 0 24 24"><use href="#i-grip"/></svg></span>夹爪 Dex1-1<span class="hint" id="grip-state">—</span></h2>
+      <div class="grip-row">
+        <b>开口</b>
+        <input type="range" id="gsl" min="0" max="44" step="0.5" value="20" aria-label="夹爪开口（mm）">
+        <span class="val" id="gv">—</span>
+      </div>
+      <div class="grip-fb"><span>实际</span><div class="grip-bar"><i id="gbar"></i></div></div>
+      <div class="btns three">
+        <button id="g-open">全开</button>
+        <button id="g-close">全闭</button>
+        <button id="g-grip">轻柔抓取</button>
+      </div>
+      <div class="kv" style="margin-top:6px"><span>力矩（阈值 <span id="g-taulim">0.40</span> N·m）</span><span id="g-tau">—</span></div>
+      <div class="kv"><span>跟随误差</span><span id="g-err">—</span></div>
+      <div class="spec"><b>参数与说明</b>开口为<b>行程（毫米）</b>，0 闭合、44 全开，默认 20 mm/s。「轻柔抓取」低速合拢，<b>力矩达到阈值</b>即停在物体上，不持续施力；夹爪报错时<b>点「全开」</b>可清错并松开。</div>
+    </section>
+    <section class="card card-group" id="group-card">
+      <h2><span class="ico-wrap"><svg viewBox="0 0 24 24"><use href="#i-target"/></svg></span>整组目标<span class="hint">单位 ° · 七路一次下发 · 同一周期起步</span></h2>
+      <div class="grp" id="grp-inputs"></div>
+      <div class="kv delta-row"><span>本次最大位移</span><span id="grp-delta">—</span></div>
+      <div class="btns">
+        <button id="grp-fetch">取当前位置</button>
+        <button class="primary" id="grp-send">下发整组</button>
+      </div>
+      <p class="note" id="grp-note">填七个角度后点「下发整组」；与滑块共用同一组目标，以后下发者为准。「取当前位置」把实测角填回，修改后下发即为新位姿。</p>
+      <div class="spec"><b>参数与说明</b>七路目标在同一次下发生效，各关节按同一条速度曲线同时起步、同时到位；超出软限位会修正到边界并提示，最大位移超过 45° 时需二次确认。</div>
+    </section>
+  </div>
+
+  <div class="col side-col">
+    <section class="card card-status">
+      <h2><span class="ico-wrap"><svg viewBox="0 0 24 24"><use href="#i-pulse"/></svg></span>运行状态</h2>
+      <div class="stat-grid">
+        <div class="kv"><span>状态机</span><span id="s-state">—</span></div>
+        <div class="kv"><span>使能关节 (FOC)</span><span id="s-foc">—</span></div>
+        <div class="kv"><span>回帧</span><span id="s-fb">—</span></div>
+        <div class="kv"><span>kp</span><span id="s-kp">—</span></div>
+        <div class="kv"><span>伺服环</span><span id="s-servo">—</span></div>
+        <div class="kv"><span>速度上限</span><span id="s-speed">—</span></div>
+        <div class="kv"><span>最大跟随误差</span><span id="s-err">—</span></div>
+        <div class="kv"><span>故障</span><span id="s-fault">—</span></div>
+      </div>
+      <div class="btns">
+        <button id="btn-enable">使能</button>
+        <button id="btn-speed">速度设置</button>
+        <button class="wide" id="btn-reset">清故障（5 轮 × 20 ms）</button>
+      </div>
+    </section>
+
+    <section class="card card-log">
+      <h2><span class="ico-wrap"><svg viewBox="0 0 24 24"><use href="#i-term"/></svg></span>运行日志</h2>
+      <div class="log" id="log">控制台就绪。建议先连接模拟臂熟悉界面，再连接真机。</div>
+    </section>
+
+
+  </div>
+</main>
+</div>
+
+<script src="/three.min.js"></script>
+<script>
+const JOINTS = ["J1","J2","J3","J4","J5","J6","J7"];
+// 第 8 位是夹爪行程（米），不是角度。它不进 JOINTS 的滑块，单独有一张卡。
+const GRIP_INDEX = 7;
+let limits = [[-180,180],[-180,180],[-180,180],[-180,180],[-180,180],[-180,180],[-180,180]];
+let state = {connected:false};
+let dragging = new Set();
+let gripDragging = false;
+
+function log(msg){
+  const el = document.getElementById("log");
+  const t = new Date().toLocaleTimeString();
+  el.textContent = `[${t}] ${msg}\n` + el.textContent;
+}
+function fmt(v, n=2){ return (v>=0?"+":"") + v.toFixed(n); }
+// 滑块已走过部分按主色填充：--fill 由值/量程实时计算，供 CSS 轨道渐变使用。
+function paintSliderFill(el){
+  if(!el) return;
+  const mn = parseFloat(el.min), mx = parseFloat(el.max), v = parseFloat(el.value);
+  const pct = (isFinite(mn) && isFinite(mx) && mx > mn)
+    ? Math.max(0, Math.min(100, (v - mn) / (mx - mn) * 100)) : 0;
+  el.style.setProperty("--fill", pct.toFixed(1) + "%");
+}
+
+function buildJoints(){
+  const box = document.getElementById("joints");
+  box.innerHTML = "";
+  JOINTS.forEach((name,i)=>{
+    const row = document.createElement("div");
+    row.className = "joint";
+    row.innerHTML = `<b>${name}</b>
+      <div class="slwrap"><input type="range" id="sl${i}" step="0.1" aria-label="${name} 目标角度"><i class="zero" aria-hidden="true"></i></div>
+      <span class="val" id="v${i}">0.0</span>
+      <button class="mini" type="button" data-j="${i}" data-d="-1" title="${name} 点动 −1.5°" aria-label="${name} 点动 −1.5°">−</button>
+      <button class="mini" type="button" data-j="${i}" data-d="1" title="${name} 点动 +1.5°" aria-label="${name} 点动 +1.5°">+</button>`;
+    box.appendChild(row);
+  });
+  box.querySelectorAll("button.mini").forEach(btn=>{
+    btn.onclick = ()=>{
+      const j = +btn.dataset.j, d = +btn.dataset.d * 1.5;
+      post("/api/jog", {joint:j, delta:d}).then(()=>log(`J${j+1} 点动 ${d>0?"+":""}${d}°`));
+    };
+  });
+  JOINTS.forEach((_,i)=>{
+    const sl = document.getElementById("sl"+i);
+    sl.addEventListener("pointerdown", ()=>dragging.add(i));
+    sl.addEventListener("pointerup", ()=>dragging.delete(i));
+    sl.addEventListener("input", ()=>{
+      document.getElementById("v"+i).textContent = (+sl.value).toFixed(1);
+      paintSliderFill(sl);
+    });
+    sl.addEventListener("change", ()=>{
+      // 只发这一个关节的绝对目标。早先是把七个角一起发，其余六个取上一次
+      // 轮询的实测值 —— 那个值最多旧 400 ms，正在动的关节会被拽回去一点点。
+      post("/api/target", {joint:i, value:+sl.value}).then(r=>{
+        if(!r.ok) log("拒绝：" + r.error);
+      });
+    });
+  });
+}
+
+// ---- 整组目标 -----------------------------------------------------------
+// 七个角度填在输入框里，一次 POST /api/target {q_deg:[7]} 全部生效。与逐个
+// 滑块的区别不在接口，而在「一次性」：七个目标写进同一个控制周期，伺服环按
+// 同一条速度曲线插值，所以同时起步、同时到位，不会先动一个再动另一个。
+let grpTouched = false;   // 用户动过输入框后，就不再被实测角自动覆盖
+
+function buildGroup(){
+  const box = document.getElementById("grp-inputs");
+  box.innerHTML = "";
+  JOINTS.forEach((name,i)=>{
+    const lb = document.createElement("label");
+    lb.className = "grp-item";
+    lb.innerHTML = `<span>${name}</span>
+      <input type="number" id="gi${i}" step="0.1" inputmode="decimal" placeholder="—">`;
+    box.appendChild(lb);
+  });
+  JOINTS.forEach((_,i)=>{
+    document.getElementById("gi"+i).addEventListener("input", ()=>{
+      grpTouched = true;
+      paintGroupDelta(); paintGroupLimits();
+    });
+  });
+}
+
+function grpMsg(text, warn){
+  const el = document.getElementById("grp-note");
+  el.textContent = text;
+  el.style.color = warn ? "var(--warn)" : "";
+}
+
+function grpValues(){
+  return JOINTS.map((_,i)=>{
+    const v = parseFloat(document.getElementById("gi"+i).value);
+    return isFinite(v) ? v : NaN;
+  });
+}
+
+// 越界只在边框上提醒，不自动改数字：改不改由人决定，改完再发。
+function paintGroupLimits(){
+  if(!state || !state.limits_deg) return;
+  JOINTS.forEach((_,i)=>{
+    const el = document.getElementById("gi"+i);
+    const v = parseFloat(el.value);
+    const over = isFinite(v) && (v < limits[0][i] - 1e-6 || v > limits[1][i] + 1e-6);
+    el.parentElement.classList.toggle("over", over);
+  });
+}
+
+// 下发前先算清楚这次要动多远 —— 大行程是安全隐患，得先看见数字。
+function paintGroupDelta(){
+  const out = document.getElementById("grp-delta");
+  const q = state && state.q_deg;
+  if(!q || q.length !== JOINTS.length){ out.textContent = "—"; return; }
+  let maxd = 0, mj = -1;
+  grpValues().forEach((v,i)=>{
+    if(!isFinite(v)) return;
+    const d = Math.abs(v - q[i]);
+    if(d > maxd){ maxd = d; mj = i; }
+  });
+  out.textContent = mj < 0 ? "—" : `${maxd.toFixed(1)}°（J${mj+1}）`;
+}
+
+// 连上之后第一次拿到实测角就填进来，用户从这里改几度就是示教新位姿。
+function fillGroupFromState(){
+  const q = state && state.q_deg;
+  if(!q || q.length !== JOINTS.length) return;
+  const empty = JOINTS.every((_,i)=> document.getElementById("gi"+i).value === "");
+  if(!empty) return;
+  JOINTS.forEach((v,i)=>{ document.getElementById("gi"+i).value = q[i].toFixed(1); });
+}
+
+function paintGroup(s){
+  const live = !!(s && s.connected);
+  const running = live && !!(s.servo && s.servo.running);
+  document.getElementById("grp-send").disabled = !running;
+  document.getElementById("grp-fetch").disabled = !live;
+  if(!grpTouched) fillGroupFromState();
+  paintGroupDelta();
+  paintGroupLimits();
+}
+
+document.getElementById("grp-fetch").onclick = ()=>{
+  const q = state && state.q_deg;
+  if(!q || q.length !== JOINTS.length){ log("还没读到关节角，先连接再「取当前位置」"); return; }
+  JOINTS.forEach((v,i)=>{ document.getElementById("gi"+i).value = q[i].toFixed(1); });
+  grpTouched = true;
+  paintGroupDelta(); paintGroupLimits();
+  grpMsg("已按当前实测角填入：" + q.map(v=>v.toFixed(1)).join(" / ") + "。改几度再下发即为新位姿。");
+};
+
+document.getElementById("grp-send").onclick = async ()=>{
+  const vals = grpValues();
+  const bad = vals.findIndex(v=>!isFinite(v));
+  if(bad >= 0){ grpMsg(`J${bad+1} 还没有数字，七个都要填才能整组下发`, true); return; }
+
+  // 软限位：与后端同一套规则（限位内再让 0.5°）。先夹到官方限位；
+  // 贴边保持或距当前实测 ≤3° 的小幅调整保留原值（避免「取当前位置→下发」
+  // 把贴限位的关节向里推 0.5°）。修正量 ≤2° 直接按规则下发；更大的偏差
+  // 说明是笔误，修正后写回输入框、要求再点一次确认，不静默改人的数。
+  const q = state && state.q_deg;
+  if(state && state.limits_deg){
+    const fixed = [];
+    let big = false;
+    vals.forEach((v,i)=>{
+      const lo = limits[0][i], hi = limits[1][i];
+      const slo = lo + 0.5, shi = hi - 0.5;
+      if(slo > shi) return;
+      let c = v;
+      if(c < lo) c = lo; else if(c > hi) c = hi;
+      const nearCur = q && q.length === JOINTS.length && Math.abs(c - q[i]) <= 3.0 + 1e-6;
+      if(!nearCur){
+        if(c < slo) c = slo; else if(c > shi) c = shi;
+      }
+      if(Math.abs(v - c) > 1e-6){
+        if(Math.abs(v - c) > 2.0) big = true;
+        fixed.push(`J${i+1} ${v.toFixed(1)}→${c.toFixed(1)}`);
+        vals[i] = c;
+      }
+    });
+    if(fixed.length){
+      vals.forEach((v,i)=>{ document.getElementById("gi"+i).value = v.toFixed(1); });
+      paintGroupDelta(); paintGroupLimits();
+      if(big){
+        grpMsg("超出软限位，已修正为：" + fixed.join("，") + "。确认后再点一次「下发整组」。", true);
+        log("整组下发已拦下（超软限位）：" + fixed.join("，"));
+        return;
+      }
+      log("整组下发：贴边修正 " + fixed.join("，"));
+    }
+  }
+
+  let maxd = 0, mj = -1;
+  if(q && q.length === JOINTS.length){
+    vals.forEach((v,i)=>{
+      const d = Math.abs(v - q[i]);
+      if(d > maxd){ maxd = d; mj = i; }
+    });
+  }
+  if(maxd > 45 && !confirm(`本次最大位移 ${maxd.toFixed(1)}°（J${mj+1}）。\n确认周围无人、无干涉后再下发。`)) return;
+
+  const r = await post("/api/target", {q_deg: vals});
+  if(r.ok){
+    log("整组下发：" + vals.map((v,i)=>`J${i+1} ${v.toFixed(1)}`).join("  "));
+    grpMsg(maxd > 0
+      ? `已下发七路目标，最大位移 ${maxd.toFixed(1)}°（J${mj+1}），按设定的速度与加速度走过去。`
+      : "已下发七路目标（与当前位姿相同）。");
+  } else {
+    grpMsg("下发被拒绝：" + (r.error || "未知错误"), true);
+  }
+};
+
+async function post(path, body){
+  try{
+    const res = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"},
+                                   body: JSON.stringify(body||{})});
+    const data = await res.json();
+    if(!data.ok) log("失败：" + data.error);
+    return data;
+  }catch(e){ log("网络错误：" + e); return {ok:false,error:String(e)}; }
+}
+
+function speedText(s){
+  if(s.speed_dps > 0) return s.speed_dps.toFixed(1) + "°/s";
+  const caps = s.speed_caps_dps || [];
+  return caps.length
+    ? `官方 ${Math.min(...caps).toFixed(0)}–${Math.max(...caps).toFixed(0)}°/s`
+    : "官方";
+}
+
+// 冻结角度的标记：断开之后读不到编码器，显示的是旧值，必须让人一眼看出来。
+function markStale(on){
+  JOINTS.forEach((_,i)=>{
+    const lb = document.getElementById("v"+i);
+    if(lb) lb.classList.toggle("stale", !!on);
+  });
+}
+
+function fmtAge(a){
+  a = Math.max(0, a || 0);
+  return a < 60 ? Math.round(a) + " s" : Math.round(a/60) + " min";
+}
+
+// 夹爪卡：读数、进度条、按钮可用性。没夹爪时整卡变灰但**不隐藏**——
+// 藏着的话，客户会以为是页面没加载出来，而不是 ID 7 没应答。
+function paintGrip(s){
+  const g = s.gripper || {};
+  const card = document.getElementById("grip-card");
+  const present = !!g.present;
+  const live = !!s.connected;
+  card.classList.toggle("grip-off", !present);
+  ["gsl","g-open","g-close","g-grip"].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.disabled = !present || !live;
+  });
+  const st = document.getElementById("grip-state");
+  const gv = document.getElementById("gv");
+  if(!present){
+    st.textContent = live ? (s.ee === "off" ? "已关闭（--end-effector=off）" : "未检测到（ID 7 无回帧）") : "—";
+    gv.textContent = "—";
+    document.getElementById("gbar").style.width = "0%";
+    document.getElementById("g-tau").textContent = "—";
+    document.getElementById("g-err").textContent = "—";
+    return;
+  }
+  const min = (g.min_m != null ? g.min_m : 0) * 1000;
+  const max = (g.max_m != null ? g.max_m : 0.044) * 1000;
+  const mm  = (g.stroke_m || 0) * 1000;
+  const mine = document.getElementById("gsl");
+  mine.min = min.toFixed(1); mine.max = max.toFixed(1);
+  if(!gripDragging) mine.value = mm.toFixed(1);
+  paintSliderFill(mine);
+  gv.textContent = mm.toFixed(1) + " mm";
+  document.getElementById("gbar").style.width =
+    (100 * Math.max(0, Math.min(1, (mm - min) / Math.max(1e-6, max - min)))).toFixed(1) + "%";
+  const modes = {off:"已断使能", position:"位置控制", grip:"合拢中 · 力矩守卫", hold:"保持"};
+  if(g.err){
+    // 电机报 MError 后会自己掉使能，此时所有位置指令都被忽略。
+    // 必须把这件事显式说出来，否则用户只会看到"点了没反应"。
+    st.textContent = "电机报错 0x" + (g.err >>> 0).toString(16) +
+                     "，已断使能 · 点任一夹爪按钮自动清错";
+    st.style.color = "var(--bad)";
+  } else {
+    st.textContent = (modes[g.mode] || g.mode || "—") + (g.foc ? "" : " · 未使能");
+    st.style.color = "";
+  }
+  document.getElementById("g-tau").textContent = (g.tau || 0).toFixed(2) + " N·m";
+  document.getElementById("g-err").textContent = ((g.error_m || 0) * 1000).toFixed(1) + " mm";
+  if(g.tau_grip != null) document.getElementById("g-taulim").textContent = g.tau_grip.toFixed(2);
+}
+
+function paintConn(s){
+  const simBtn = document.getElementById("btn-sim");
+  const realBtn = document.getElementById("btn-real");
+  const discBtn = document.getElementById("btn-disc");
+  const conn = !!s.connected;
+  simBtn.classList.toggle("is-sim", conn && !!s.sim);
+  realBtn.classList.toggle("is-real", conn && !s.sim);
+  realBtn.classList.toggle("primary", !conn);
+  discBtn.disabled = !conn;
+}
+function clearStatusTones(){
+  ["s-state","s-foc","s-fb","s-servo","s-fault"].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.classList.remove("ok","warnv");
+  });
+}
+
+function paint(s){
+  state = s;
+  paintConn(s);
+  clearStatusTones();
+  syncArm(s);
+  paintGrip(s);
+  paintGroup(s);
+  const eep = document.getElementById("ee-pill");
+  if(eep){
+    eep.textContent = !s.connected ? "末端：—"
+                    : (s.gripper && s.gripper.present) ? "末端：夹爪"
+                    : s.ee === "off" ? "末端：已关闭" : "末端：未检测到";
+  }
+  const pill = document.getElementById("pill");
+  if(!s.connected){
+    if(s.mirror && s.q_deg && s.q_deg.length === 7){
+      // 只读镜像：角度是实打实的真机读数，只是本页没有下发通道。数字照实
+      // 显示，滑块不跟（限位还没拿到，硬套一个范围会让滑块跳到边界）。
+      markStale(false);
+      pill.textContent = s.enabled ? "真机只读" : "真机只读 · 未使能";
+      pill.className = "pill";
+      document.getElementById("s-state").textContent = s.state || "—";
+      document.getElementById("s-servo").textContent = s.enabled ? "已使能" : "未使能";
+      ["s-foc","s-fb","s-kp","s-err","s-fault"].forEach(id=>{
+        document.getElementById(id).textContent = "—";
+      });
+      s.q_deg.forEach((v,i)=>{
+        const lb = document.getElementById("v"+i);
+        if(lb) lb.textContent = v.toFixed(1);
+      });
+    }else if(s.frozen && s.q_deg && s.q_deg.length === 7){
+      // 已断开：角度是断开前最后一帧实测值，冻结不动。不标成"实时"，
+      // 也不悄悄换成 home —— 臂还在原地，只是我们读不到了。
+      markStale(true);
+      pill.textContent = "已断开"; pill.className = "pill";
+      document.getElementById("s-state").textContent =
+        "已断开 · 最后读数 " + fmtAge(s.age_s) + " 前";
+      document.getElementById("s-servo").textContent = "未使能";
+      ["s-foc","s-fb","s-kp","s-err","s-fault"].forEach(id=>{
+        document.getElementById(id).textContent = "—";
+      });
+      document.getElementById("s-speed").textContent = speedText(s);
+      s.q_deg.forEach((v,i)=>{
+        const lb = document.getElementById("v"+i);
+        if(lb) lb.textContent = v.toFixed(1);
+      });
+    }else{
+      markStale(false);
+      pill.textContent = "未连接"; pill.className = "pill";
+      ["s-state","s-foc","s-fb","s-kp","s-servo","s-err","s-fault"].forEach(id=>{
+        document.getElementById(id).textContent = "—";
+      });
+    }
+    return;
+  }
+  markStale(false);
+  pill.textContent = s.sim ? "模拟臂" : "真机";
+  pill.className = "pill " + (s.sim ? "sim" : "on");
+  const stEl = document.getElementById("s-state");
+  stEl.textContent = s.state;
+  stEl.classList.toggle("ok", !s.fault);
+  const focEl = document.getElementById("s-foc");
+  focEl.textContent = `${s.foc}/7`;
+  focEl.classList.toggle("ok", s.foc === 7);
+  const fbEl = document.getElementById("s-fb");
+  fbEl.textContent = `${s.feedback}/7`;
+  fbEl.classList.toggle("ok", s.feedback === 7);
+  document.getElementById("s-kp").textContent = s.kp.toFixed(1);
+  const svEl = document.getElementById("s-servo");
+  svEl.textContent = s.servo.running ? "运行中" : "已停止";
+  svEl.classList.toggle("ok", !!s.servo.running);
+  svEl.classList.toggle("warnv", !s.servo.running);
+  document.getElementById("s-err").textContent = s.servo.error_max_deg.toFixed(2) + "°";
+  const sp = document.getElementById("s-speed");
+  if (sp) sp.textContent = speedText(s);
+  const fault = document.getElementById("s-fault");
+  fault.textContent = s.fault || "无";
+  fault.className = s.fault ? "fault" : "ok";
+
+  if(s.limits_deg){
+    limits = s.limits_deg;
+    JOINTS.forEach((_,i)=>{
+      const sl = document.getElementById("sl"+i);
+      sl.min = limits[0][i].toFixed(1);
+      sl.max = limits[1][i].toFixed(1);
+      if(!dragging.has(i) && s.q_deg){
+        sl.value = s.q_deg[i];
+        document.getElementById("v"+i).textContent = s.q_deg[i].toFixed(1);
+      }
+      paintSliderFill(sl);
+      const wrap = sl.parentElement;
+      if(wrap && wrap.classList.contains("slwrap")){
+        const mn = limits[0][i], mx = limits[1][i];
+        const hasZero = mn <= 0 && mx >= 0 && mx > mn;
+        wrap.classList.toggle("has-zero", hasZero);
+        if(hasZero){
+          const z = wrap.querySelector(".zero");
+          if(z) z.style.left = (7 + ((-mn) / (mx - mn)) * Math.max(0, sl.clientWidth - 14)).toFixed(1) + "px";
+        }
+      }
+    });
+  }
+}
+
+async function poll(){
+  try{
+    const res = await fetch("/api/state", {cache:"no-store"});
+    paint(await res.json());
+  }catch(e){
+    // 以前这里是空的 catch，于是"页面不动"完全没有线索可查。控制台的读数
+    // 停更和"臂真的不动"是两回事，必须让人一眼看出是哪一种。
+    v3msg("状态读取失败：" + (e && e.message ? e.message : e));
+  }
+}
+
+document.getElementById("btn-sim").onclick = ()=>
+  post("/api/connect", {sim:true}).then(r=>{ if(r.ok) log("已连接模拟臂（不会动真机）"); });
+document.getElementById("btn-real").onclick = ()=>
+  post("/api/connect", {sim:false, port:"auto"}).then(r=>{
+    if(r.ok) log("已连接真机：" + (r.state.port||"auto") + "，先小幅点动确认方向");
+  });
+document.getElementById("btn-disc").onclick = ()=>
+  post("/api/disconnect").then(()=>log("已断开，使能已释放"));
+document.getElementById("btn-hold").onclick = ()=>
+  post("/api/hold", {seconds:1}).then(()=>log("保持 1 s"));
+document.getElementById("btn-enable").onclick = ()=>
+  post("/api/enable").then(r=>{ if(r.ok) log("已重新使能"); });
+document.getElementById("btn-reset").onclick = ()=>
+  post("/api/reset").then(r=>{
+    log(r.ok ? "已发清错序列；等一秒后点「使能」看故障位有没有回来"
+             : "清错失败：" + (r.error || "未知错误"));
+  });
+document.getElementById("btn-speed").onclick = ()=>{
+  const v = prompt(
+    "关节速度上限（度/秒）。0 = 官方全速：J1–J4 172°/s、J5–J7 229°/s；" +
+    "示教可填 5 ~ 30。",
+    state && state.speed_dps > 0 ? String(state.speed_dps) : "0");
+  if(v===null) return;
+  post("/api/speed", {dps: parseFloat(v)}).then(r=>{
+    if(r.ok) log(parseFloat(v) <= 0 ? "速度上限：官方全速" : "速度上限设为 " + v + "°/s");
+  });
+};
+document.getElementById("estop").onclick = ()=>{
+  fetch("/api/estop", {method:"POST"}).catch(()=>{});
+  log("急停：已断使能");
+};
+
+// ---- 夹爪 ---------------------------------------------------------------
+const gsl = document.getElementById("gsl");
+gsl.addEventListener("pointerdown", ()=>{ gripDragging = true; });
+gsl.addEventListener("pointerup",   ()=>{ gripDragging = false; });
+gsl.addEventListener("pointercancel", ()=>{ gripDragging = false; });
+gsl.addEventListener("input", ()=>{
+  document.getElementById("gv").textContent = (+gsl.value).toFixed(1) + " mm";
+  paintSliderFill(gsl);
+});
+gsl.addEventListener("change", ()=>{
+  const mm = +gsl.value;
+  post("/api/gripper", {stroke_m: mm / 1000}).then(r=>{
+    if(r.ok) log(`夹爪目标 ${mm.toFixed(1)} mm`);
+  });
+});
+document.getElementById("g-open").onclick = ()=>
+  post("/api/gripper", {action:"open"}).then(r=>{ if(r.ok) log("夹爪：全开"); });
+document.getElementById("g-close").onclick = ()=>
+  post("/api/gripper", {action:"close"}).then(r=>{ if(r.ok) log("夹爪：全闭"); });
+document.getElementById("g-grip").onclick = ()=>
+  post("/api/gripper", {action:"grip"}).then(r=>{
+    if(r.ok) log("夹爪：轻柔抓取（力矩到阈值自动停）");
+  });
+document.addEventListener("keydown", e=>{
+  if(e.key === "Escape"){ document.getElementById("estop").click(); }
+});
+
+// ---- 3D 视图 -----------------------------------------------------------
+// 姿态来自 /api/model3d（服务端解析 MJCF 的 body/joint 树），外观来自
+// /api/meshes.bin（同一份 URDF 给 RViz 用的视觉 STL 三角形汤）。页面里不存
+// 任何几何常量：模型改了刷一下页面就跟着变，图和真机不会各自漂。
+//
+// 渲染器是 three.js + WebGL。早先是手写 Canvas 2D 的画家算法——那是零依赖的
+// 代价：深度排序按面心，相交和凹面必错；没有 z-buffer，面一重叠就露出后面的
+// 三角形；颜色只有漫反射一项，金属看上去像灰纸。换成 WebGL 后深度测试、抗锯齿、
+// 阴影都由 GPU 做，86470 个三角面在 60 fps 下没有压力。
+// three.js 从 /three.min.js 取（仓库里 tools/web/three.min.js，MIT），不内联。
+let model3d = null;
+// 第 8 位是夹爪行程（米）；前 7 位是关节角（弧度）
+let homeQ = [0,0.3,0.2,1,0,0,0,0.02];
+let qReal  = homeQ.slice();     // 服务端报来的关节角（弧度）
+let qShown = homeQ.slice();     // 正在画的关节角
+// 插值：每收到一次新角度，就把「当前显示到哪里 → 新角度」排成一条直线，
+// 在两次轮询之间匀速走完。早先的做法是每帧朝目标靠 20%，那是按帧定的比例，
+// 追 170 ms 就收敛，然后干等 230 ms 才来下一个点 —— 2.5 Hz 的一顿一顿正是
+// 这么来的，而且改帧率还会变快慢。
+let qPrev  = homeQ.slice();
+let qNext  = homeQ.slice();
+let qT0 = 0, qT1 = 1;
+const POLL_MS = 150;
+let posesFromServer = false;    // 服务端是否已经报过实测角（决定 home 能不能铺底）
+let viewDirty = true;
+const cam = {yaw:-35*Math.PI/180, elev:22*Math.PI/180, dist:1.05, target:[0,0,0.205]};
+const CAM_HOME = {yaw:cam.yaw, elev:cam.elev, dist:cam.dist, target:cam.target.slice()};
+
+const view = {
+  ready:false, renderer:null, scene:null, camera:null,
+  joints:[],             // 第 i 个回转关节的 Group + 归一化轴向
+  prismatic:[],          // 平移关节（夹爪两指）：Group + 轴向 + 每米位移的缩放
+  tip:null,              // 末端所在的 Group（HUD 取它的世界坐标）
+  root:null,
+};
+
+function v3msg(text){ document.getElementById("v3-msg").textContent = text || ""; }
+
+// 程序化环境贴图：等距圆柱投影，上半球亮、下半球暗，横向一道柔光带当灯箱。
+// 只用它给金属件提供反射，不进场景（scene.environment 不画背景），所以
+// 32×16 的分辨率完全够——反射是模糊的，看不出像素。
+function studioEnv(){
+  const w = 64, h = 32;
+  const cv = document.createElement("canvas");
+  cv.width = w; cv.height = h;
+  const g = cv.getContext("2d");
+  const grad = g.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0.00, "#eef4ff");
+  grad.addColorStop(0.40, "#8fa2bb");
+  grad.addColorStop(0.52, "#4b5665");
+  grad.addColorStop(1.00, "#141920");
+  g.fillStyle = grad; g.fillRect(0, 0, w, h);
+  g.fillStyle = "rgba(255,255,255,0.85)";
+  g.fillRect(0, h*0.30, w, h*0.06);          // 顶部灯箱
+  g.fillStyle = "rgba(255,240,220,0.35)";
+  g.fillRect(0, h*0.44, w, h*0.03);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.encoding = THREE.sRGBEncoding;
+  return tex;
+}
+
+// URDF/MJCF 的 rpy 是固定轴 X→Y→Z，即 R = Rz(c)·Ry(b)·Rx(a)。three 的
+// Euler('XYZ') 是另一套顺序，单轴时看不出差别、两个轴同时非零就会错，所以
+// 这里显式按四元数乘出来，跟 tools/verify_mjcf_fk.py 的 mat_euler 对齐。
+function urdfQuat(r, p, y){
+  const qx = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), r);
+  const qy = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), p);
+  const qz = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1), y);
+  return qz.multiply(qy).multiply(qx);
+}
+
+function initView3d(){
+  const cv = document.getElementById("c3");
+  if(!window.THREE){
+    v3msg("three.js 没有载入（tools/web/three.min.js 缺失），3D 视图不可用");
+    return false;
+  }
+  let renderer;
+  try{
+    renderer = new THREE.WebGLRenderer({canvas:cv, antialias:true, alpha:false});
+  }catch(e){
+    v3msg("这个浏览器没有可用的 WebGL，3D 视图不可用（关节读数不受影响）");
+    return false;
+  }
+  // CSS zoom 会把画布按 uiScaleNow 倍放大显示，像素比同步乘缩放因子以免发虚
+  renderer.setPixelRatio(Math.min(3, (window.devicePixelRatio || 1) * uiScaleNow));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  // 线性光照 + ACES 色调映射：不加的话白漆面直接削到 1.0，连杆上的筋、倒角
+  // 全被冲平，看上去像塑料模型；滚一下曝光才有"白漆金属"的层次。
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x06070D);
+  // 远处淡出：臂转到背面时不会和背景糊成一片，边缘也能看出进退。
+  scene.fog = new THREE.Fog(0x06070D, 1.4, 3.2);
+  // 一张 32×16 的程序化环境贴图（上亮下暗 + 一条柔光带）。金属件没有环境
+  // 反射就只剩漫反射，看上去是灰纸；有了它，圆角处的天光走向才对。不用
+  // RoomEnvironment（那是 addon，得再引一个文件），画个渐变就够。
+  scene.environment = studioEnv();
+
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 20);
+
+  // 三盏灯：主光给形体，补光把背面从纯黑里拉出来，顶光负责金属的高光。
+  // 单靠一盏主光的时候，转到背光那一侧整条臂会黑成一团——这是控制台，任何
+  // 角度都得能看清姿态。
+  const hemi = new THREE.HemisphereLight(0xdfe9ff, 0x1a212b, 0.35);
+  scene.add(hemi);
+  const key = new THREE.DirectionalLight(0xffffff, 1.5);
+  key.position.set(0.75, -1.0, 1.7);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.left = -0.5; key.shadow.camera.right = 0.5;
+  key.shadow.camera.top = 0.5;   key.shadow.camera.bottom = -0.5;
+  key.shadow.camera.near = 0.1;  key.shadow.camera.far = 4.0;
+  key.shadow.bias = -0.0008;
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0x9fc4ff, 0.5);
+  fill.position.set(-1.3, 0.9, 0.7);
+  scene.add(fill);
+  const rim = new THREE.DirectionalLight(0x6f8cff, 0.35);
+  rim.position.set(-0.4, 1.4, -0.8);
+  scene.add(rim);
+
+  // 地面：网格 + 只接阴影的平面。阴影是唯一能让"这东西立在地上"成立的东西，
+  // 没有它，臂看起来是浮在空中的。
+  const grid = new THREE.GridHelper(1.6, 16, 0x2b3644, 0x1b222c);
+  grid.rotation.x = Math.PI / 2;                 // 模型是 Z 朝上
+  grid.material.transparent = true;
+  grid.material.opacity = 0.55;
+  scene.add(grid);
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(3, 3),
+    new THREE.ShadowMaterial({color:0x000000, opacity:0.34}));
+  floor.position.z = -0.0005;                    // 躲开和底座共面的 z-fighting
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  view.renderer = renderer; view.scene = scene; view.camera = camera;
+  view.root = new THREE.Group();
+  scene.add(view.root);
+  view.ready = true;
+  return true;
+}
+
+function resize3d(){
+  if(!view.ready) return;
+  const cv = document.getElementById("c3");
+  const w = cv.clientWidth|0, h = cv.clientHeight|0;
+  if(w < 40 || h < 40) return;
+  if(cv.width === Math.round(w*view.renderer.getPixelRatio()) &&
+     cv.height === Math.round(h*view.renderer.getPixelRatio()) &&
+     Math.abs(view.camera.aspect - w/h) < 1e-4){ return; }
+  view.renderer.setSize(w, h, false);
+  view.camera.aspect = w / h;
+  view.camera.updateProjectionMatrix();
+  viewDirty = true;
+}
+
+// 等比缩放：以实测内容高度为基准，使全部内容恰好容纳在一屏内并垂直居中。
+// 上限 1.5 倍；视口宽 >= 1200 时同时受 视口宽/1200 约束，缩放后仍落在三栏断点内，
+// 并允许小幅缩小（下限 0.83，覆盖 1280x720 档）以保住一屏；窄屏不缩小，由断点自动换行。
+// 内容高度随缩放系数单调非减（缩放越大 → 排版宽度越窄 → 行数不减），故用二分求出
+// 仍能一屏容纳的最大系数，再向下取三位小数，避免进位造成 1px 溢出。
+// #ui 的 min-height 按 1/scale 折算，使缩放后的界面恰好等于视口高，便于垂直居中。
+let uiScaleNow = 1;
+// 三栏布局下三维卡片与「关节控制」卡片等高：下边界对齐，三维视窗取到关节卡片的高度；
+function applyUiScale(){
+  const root = document.documentElement, ui = document.getElementById("ui");
+  const vw = window.innerWidth, vh = window.innerHeight;
+  if(ui){
+    const wide = vw >= 1200;
+    const maxS = Math.min(1.5, wide ? vw / 1200 : 1.5);
+    const minS = wide ? 0.83 : 1;
+    ui.style.minHeight = "0";
+    const fits = (v) => {
+      root.style.setProperty("--ui-scale", v.toFixed(3));
+
+      return ui.getBoundingClientRect().height <= vh + 0.25;
+    };
+    let lo = minS, hi = maxS;
+    for(let k = 0; k < 12; k++){
+      const mid = (lo + hi) / 2;
+      if(fits(mid)) lo = mid; else hi = mid;
+    }
+    let s = Math.max(minS, Math.floor(lo * 1000) / 1000);
+    // 兜底：极窄高视口下最小系数仍放不下时，保持最小系数并允许滚动。
+    for(let k = 0; k < 3 && s > minS; k++){
+      root.style.setProperty("--ui-scale", s.toFixed(3));
+      if(ui.getBoundingClientRect().height <= vh + 0.5) break;
+      s = Math.max(minS, s - 0.004);
+    }
+    uiScaleNow = s;
+    root.style.setProperty("--ui-scale", s.toFixed(3));
+    ui.style.minHeight = Math.floor(vh / s) + "px";
+  }
+  if(view && view.ready && view.renderer){
+    // CSS zoom 会把画布按 s 倍放大显示，像素比同步乘 s 以免 3D 视口发虚
+    view.renderer.setPixelRatio(Math.min(3, (window.devicePixelRatio || 1) * uiScaleNow));
+    viewDirty = true;
+  }
+}
+window.addEventListener("resize", applyUiScale);
+// 三角形汤 -> BufferGeometry。flatShading 下不给 normal，GPU 用 dFdx/dFdy 自己
+// 求面法向——正好是 CAD 网格该有的样子（和 RViz 的观感一致），比"焊接顶点再
+// 平均法向"少一堆代码，也不会把 90° 棱边抹成圆弧。
+function meshGeometry(buf, off, verts){
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(
+    new Float32Array(buf, off, verts*3), 3));
+  return geo;
+}
+
+function buildScene(manifest, buf){
+  const root = view.root;
+  const mats = {
+    body: new THREE.MeshStandardMaterial({color:0x9aa4b2, metalness:0.55, roughness:0.36,
+                                          flatShading:true}),
+    link: new THREE.MeshStandardMaterial({color:0xb9c3cf, metalness:0.50, roughness:0.34,
+                                          flatShading:true}),
+    base: new THREE.MeshStandardMaterial({color:0x76808f, metalness:0.62, roughness:0.42,
+                                          flatShading:true}),
+    // 夹爪单独给一套颜色：手指用深一点的金属灰，别和腕部白漆糊在一起
+    grip: new THREE.MeshStandardMaterial({color:0x8d97a6, metalness:0.70, roughness:0.32,
+                                          flatShading:true}),
+    finger: new THREE.MeshStandardMaterial({color:0xd6dbe3, metalness:0.35, roughness:0.45,
+                                            flatShading:true}),
+  };
+  // 按 parent 建树，不再假设"一条链"：夹爪是腕上挂 4 个件（手掌、相机、两指），
+  // 两指是同级的，链式遍历会把它们串成一根棍。
+  const nodes = new Map();
+  view.joints = [];
+  view.prismatic = [];
+  let tipNode = null;
+
+  manifest.links.forEach((L, idx)=>{
+    const frame = new THREE.Group();
+    frame.position.fromArray(L.pos);
+    frame.quaternion.copy(urdfQuat(L.euler[0], L.euler[1], L.euler[2]));
+    const host = (L.parent && nodes.has(L.parent)) ? nodes.get(L.parent).spin : root;
+    host.add(frame);
+
+    const spin = new THREE.Group();     // 关节运动发生在这里
+    frame.add(spin);
+
+    if(L.mesh){
+      const isGrip = L.name.indexOf("Dex1_") === 0;
+      const mat = idx === 0 ? mats.base
+                : (isGrip ? (L.joint && L.joint.type === "prismatic" ? mats.finger : mats.grip)
+                          : (L.joint ? mats.link : mats.body));
+      const mesh = new THREE.Mesh(meshGeometry(buf, L.mesh.offset, L.mesh.verts), mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      spin.add(mesh);
+    }
+    if(L.joint && L.joint.type === "prismatic"){
+      view.prismatic.push({
+        spin: spin,
+        axis: new THREE.Vector3(L.joint.axis[0], L.joint.axis[1], L.joint.axis[2]).normalize(),
+        scale: L.joint.slide_per_unit != null ? L.joint.slide_per_unit : 1,
+      });
+    } else if(L.joint && L.joint.index != null){
+      view.joints[L.joint.index] = {
+        spin: spin,
+        axis: new THREE.Vector3(L.joint.axis[0], L.joint.axis[1], L.joint.axis[2]).normalize(),
+      };
+    }
+    nodes.set(L.name, {frame: frame, spin: spin});
+    if(L.name === "Dex1_base") tipNode = spin;
+    if(!tipNode && L.name === "Link7") tipNode = spin;
+  });
+  view.tip = tipNode;
+
+  // 末端标记：小球 + 三根 6 cm 的坐标轴。RViz 的 TF 轴一眼就能看出朝向，
+  // 而姿态对不对（尤其 J4/J6 的翻转）看位置数值是看不出来的。
+  const marker = new THREE.Group();
+  const ball = new THREE.Mesh(
+    new THREE.SphereGeometry(0.007, 16, 12),
+    new THREE.MeshBasicMaterial({color:0xffcc66}));
+  marker.add(ball);
+  const axes = [[1,0,0,0xff5566],[0,1,0,0x4fd07a],[0,0,1,0x4fa3ff]];
+  for(const [x,y,z,color] of axes){
+    const geo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0,0,0), new THREE.Vector3(x*0.06, y*0.06, z*0.06)]);
+    marker.add(new THREE.Line(geo, new THREE.LineBasicMaterial({color:color})));
+  }
+  if(view.tip) view.tip.add(marker);
+  view.marker = marker;
+}
+
+function applyPose3d(q){
+  for(let i=0;i<7;i++){
+    const j = view.joints[i];
+    if(j) j.spin.quaternion.setFromAxisAngle(j.axis, q[i] || 0);
+  }
+  // 夹爪：q[7] 是行程（米），两根手指各走一半（slide_per_unit = 0.5）
+  const stroke = q[GRIP_INDEX] || 0;
+  for(const p of view.prismatic){
+    p.spin.position.copy(p.axis).multiplyScalar(stroke * p.scale);
+  }
+}
+
+// 按 home 姿态取景。手臂是朝 +x/+y 伸出去的，画面中心（底座）不是视觉重心；
+// 不校正的话整条臂会挤在左上角，右下空一大块。
+// 做法是把包围盒的 8 个角投影到裁剪空间，按投影后的偏心和尺寸反过来调
+// target/dist —— 比"取包围盒中心 + 一个手调的系数"稳，画布比例变了也不会
+// 忽大忽小。
+// 取景固定按 home 算，不按当前姿态：臂在自重下沉时会变矮，若跟着当前姿态
+// 取景，同一个页面在"模型先加载"和"轮询先回来"两种时序下会得到两个距离，
+// 看起来像凭空缩放。
+function frameCamera(){
+  applyPose3d(homeQ);
+  view.root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(view.root);
+  if(box.isEmpty()) return;
+  const camera = view.camera, cv = document.getElementById("c3");
+  const aspect = Math.max(0.4, (cv.clientWidth||640) / Math.max(1, cv.clientHeight||400));
+  camera.aspect = aspect;
+  camera.updateProjectionMatrix();
+
+  // 相机基向量（和 placeCamera 用同一套 yaw/elev 定义）
+  const ce = Math.cos(cam.elev), se = Math.sin(cam.elev);
+  const cy = Math.cos(cam.yaw),  sy = Math.sin(cam.yaw);
+  const fwd = new THREE.Vector3(ce*sy, -ce*cy, -se).normalize();
+  const right = new THREE.Vector3(fwd.y, -fwd.x, 0).normalize();
+  const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
+
+  const target = box.getCenter(new THREE.Vector3());
+  const tanV = Math.tan(camera.fov * Math.PI / 360);
+  const tanH = tanV * aspect;
+  // 解析求"刚好装下"的距离：把每个顶点投到 (right, up, fwd) 上，要求
+  // |x| <= tanH·(dist + w) 且 |y| <= tanV·(dist + w)，w 是顶点沿视线方向的
+  // 坐标（正 = 比 target 更远，可以更近一点）。取全部顶点的最大值就是最小
+  // 可行距离。
+  //
+  // 用顶点而不是包围盒的 8 个角：斜着伸出去的臂，盒子角上基本都是空的，
+  // 按角取景会把画面缩掉三分之一（试过，0.97 m 时臂只占卡片一半）。
+  // 26 万个顶点扫一遍约 15 ms，只在加载时算一次。
+  let dist = 0.35;
+  const d = new THREE.Vector3();
+  view.root.traverse(obj => {
+    const pos = obj.geometry && obj.geometry.attributes && obj.geometry.attributes.position;
+    if(!pos) return;
+    for(let i = 0; i < pos.count; i++){
+      d.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld).sub(target);
+      const w = d.dot(fwd);
+      dist = Math.max(dist, Math.abs(d.dot(right))/tanH - w,
+                            Math.abs(d.dot(up))/tanV - w);
+    }
+  });
+  cam.target = [target.x, target.y, target.z];
+  cam.dist = dist * 1.04;              // 4% 边距，别贴边
+  CAM_HOME.yaw = cam.yaw; CAM_HOME.elev = cam.elev;
+  CAM_HOME.dist = cam.dist; CAM_HOME.target = cam.target.slice();
+  viewDirty = true;
+}
+
+// 相机位置由 (yaw, elev, dist, target) 决定，渲染和取景都用这一个函数，
+// 否则两边各写一份迟早不一致。
+function placeCamera(t, dist){
+  const ce = Math.cos(cam.elev), se = Math.sin(cam.elev);
+  const cy = Math.cos(cam.yaw),  sy = Math.sin(cam.yaw);
+  view.camera.position.set(t.x - dist*ce*sy, t.y + dist*ce*cy, t.z + dist*se);
+  view.camera.up.set(0,0,1);
+  view.camera.lookAt(t.x, t.y, t.z);
+}
+
+let hudTip = "", hudCam = "";
+function render3d(){
+  if(!view.ready) return;
+  resize3d();
+  const t = new THREE.Vector3(cam.target[0], cam.target[1], cam.target[2]);
+  placeCamera(t, cam.dist);
+  view.renderer.render(view.scene, view.camera);
+
+  if(view.tip){
+    const p = new THREE.Vector3();
+    view.tip.getWorldPosition(p);
+    const text = (p.x*100).toFixed(1)+" / "+(p.y*100).toFixed(1)+" / "+(p.z*100).toFixed(1)+" cm";
+    if(text !== hudTip){ document.getElementById("v3-tip").textContent = text; hudTip = text; }
+  }
+  const ctext = (cam.yaw*180/Math.PI).toFixed(0)+"° / "+
+                (cam.elev*180/Math.PI).toFixed(0)+"° · "+cam.dist.toFixed(2)+" m";
+  if(ctext !== hudCam){ document.getElementById("v3-cam").textContent = ctext; hudCam = ctext; }
+}
+
+// 按轮询间隔匀速插值：两次采样之间的速度是常数，所以臂在画面上是匀速走，
+// 不是「冲一下停一下」。静止时 qPrev == qNext，不重画，空闲开销为 0。
+function tick(){
+  requestAnimationFrame(tick);
+  const now = performance.now();
+  let a = (now - qT0) / Math.max(1, qT1 - qT0);
+  if(a > 1) a = 1;                 // 轮询迟到就停在上一帧，不回跳也不外推
+  if(a < 0) a = 0;
+  let moving = false;
+  for(let i=0;i<qShown.length;i++){
+    const v = qPrev[i] + (qNext[i] - qPrev[i]) * a;
+    if(Math.abs(v - qShown[i]) > 1e-6){ qShown[i] = v; moving = true; }
+  }
+  if(moving || viewDirty){
+    viewDirty = false;
+    applyPose3d(qShown);
+    render3d();
+  }
+}
+
+// 两次轮询之间把姿态匀速插过去。起点取「当前画到的地方」而不是上一次的目标，
+// 这样即使某个轮询来晚了，画面也不会先回跳再前进。
+function retargetArm(next){
+  const now = performance.now();
+  qPrev = qShown.slice();
+  qNext = next.slice();
+  qT0 = now;
+  qT1 = now + POLL_MS;
+}
+
+function syncArm(s){
+  const hasQ = !!(s.q_deg && s.q_deg.length === 7);
+  if(hasQ) posesFromServer = true;
+  // 姿态优先用服务端报来的实测角：连上了是自己的读数，没连但 ROS2 那边
+  // 有真机在跑就是它的读数（mirror）。两者都拿不到才回落到 home 参考值。
+  // 夹爪那一位是米，直接取 stroke_m；没有夹爪就沿用上一帧，不要跳回 0。
+  if(hasQ){
+    const next = s.q_deg.map(v=>v*Math.PI/180);
+    next.push(s.gripper && typeof s.gripper.stroke_m === "number"
+              ? s.gripper.stroke_m : qShown[GRIP_INDEX]);
+    qReal = next;
+  }else{
+    qReal = homeQ.slice();
+  }
+  retargetArm(qReal);
+  if(s.connected){
+    v3msg(s.fault ? "故障：" + s.fault
+          : (s.servo && !s.servo.running ? "伺服环已停止，臂在自重下沉" : ""));
+  }else if(s.mirror && hasQ){
+    v3msg("真机实测（只读）· " + (s.enabled ? "已使能" : "未使能，松闸下沉")
+          + (s.stale ? " · 数据 " + Math.round(s.age_s || 0) + " s 未更新" : ""));
+  }else if(s.frozen && hasQ){
+    // 冻结姿态只代表"断开那一刻"，断使能之后臂会因自重继续下沉 —— 这么说
+    // 不是免责，是让人别拿这张图去判断此刻的空间位置。
+    v3msg("已断开 · 显示断开前读数（" + fmtAge(s.age_s) + " 前，此刻可能已下沉）");
+  }else{
+    v3msg(model3d ? "未连接 · 显示 home 参考姿态" : "");
+  }
+}
+
+(function wireView3d(){
+  const cv = document.getElementById("c3");
+  let drag = null;
+  cv.addEventListener("pointerdown", e=>{
+    drag = {x:e.clientX, y:e.clientY};
+    try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+  });
+  cv.addEventListener("pointermove", e=>{
+    if(!drag) return;
+    cam.yaw  -= (e.clientX - drag.x)*0.008;
+    cam.elev += (e.clientY - drag.y)*0.006;
+    cam.elev = Math.max(-0.18, Math.min(1.40, cam.elev));
+    drag = {x:e.clientX, y:e.clientY};
+    viewDirty = true;
+  });
+  const stop = ()=>{ drag = null; };
+  cv.addEventListener("pointerup", stop);
+  cv.addEventListener("pointercancel", stop);
+  cv.addEventListener("wheel", e=>{
+    e.preventDefault();
+    cam.dist = Math.max(0.30, Math.min(3.0, cam.dist*Math.exp(e.deltaY*0.0012)));
+    viewDirty = true;
+  }, {passive:false});
+  cv.addEventListener("dblclick", ()=>{
+    cam.yaw = CAM_HOME.yaw; cam.elev = CAM_HOME.elev;
+    cam.dist = CAM_HOME.dist; cam.target = CAM_HOME.target.slice();
+    viewDirty = true;
+  });
+  // 卡片宽度随窗口变，canvas 的 clientWidth 也跟着变；只听 window.resize 会
+  // 漏掉"侧栏折行但窗口没变"的情况，画面就会被拉成非等比。
+  if(window.ResizeObserver) new ResizeObserver(()=>{ viewDirty = true; }).observe(cv);
+  window.addEventListener("resize", ()=>{ viewDirty = true; });
+})();
+
+function loadModel3d(){
+  // 两路并发：清单 2 KB，网格 3 MB。后者只在首屏拉一次，之后浏览器缓存。
+  Promise.all([
+    fetch("/api/model3d").then(r=>r.json()),
+    fetch("/api/meshes.bin").then(r=>{
+      if(!r.ok) throw new Error("HTTP " + r.status);
+      return r.arrayBuffer();
+    }),
+  ]).then(([d, buf])=>{
+    if(!d.ok){ v3msg("3D 模型不可用：" + (d.error || "未知错误")); return; }
+    if(!initView3d()) return;
+    if(d.mesh_bytes && buf.byteLength !== d.mesh_bytes){
+      v3msg("网格数据长度不符：收到 " + buf.byteLength + " 字节，清单说 " + d.mesh_bytes);
+      return;
+    }
+    model3d = d;
+    if(d.home && d.home.length === 7){
+      homeQ = d.home.concat([typeof d.home_stroke_m === "number" ? d.home_stroke_m : 0.02]);
+      // 只有服务器还没报过实测角时才拿 home 铺底。模型加载可能比第一次轮询
+      // 还慢，无条件覆盖会把已经画上去的真实姿态打回 home，看着像"刚连上
+      // 又断了"。
+      if(!posesFromServer){
+        qReal = homeQ.slice();
+        qShown = homeQ.slice();
+        qPrev = homeQ.slice();
+        qNext = homeQ.slice();
+      }
+    }
+    buildScene(d, buf);
+    frameCamera();
+    applyPose3d(qShown);
+    // 文案交给 syncArm 每轮决定，这里不写，否则模型加载完的瞬间会把
+    // 「真机实测」盖成 home。
+    viewDirty = true;
+    v3msg("");
+    if(sessionStorage.getItem("v3-wired") === "1") return;
+    sessionStorage.setItem("v3-wired","1");
+    const n = d.links.filter(L=>L.mesh).length;
+    log("3D 视图已加载：" + n + " 个连杆 / " + d.triangles + " 个三角面，"
+        + (d.geometry === "visual" ? "视觉网格（与 RViz 同源）" : "碰撞凸包（简化）"));
+  }).catch(e=> v3msg("3D 模型加载失败：" + (e && e.message ? e.message : e)));
+}
+
+buildJoints();
+buildGroup();
+JOINTS.forEach((_,i)=>paintSliderFill(document.getElementById("sl"+i)));
+paintSliderFill(document.getElementById("gsl"));
+loadModel3d();
+applyUiScale();
+requestAnimationFrame(tick);
+setInterval(poll, POLL_MS);
+poll();
+</script>
+<script id="local-camera">
+(()=>{
+  const media=navigator.mediaDevices;
+  const slots=[...document.querySelectorAll('.cam')].map(panel=>({panel,id:'',pending:false}));
+  let inventory=[],revision=0;
+  async function refresh(){
+    const seq=++revision;
+    try{
+      const all=await media.enumerateDevices();
+      if(seq!==revision)return;
+      inventory=all.filter(d=>d.kind==='videoinput'&&d.deviceId);
+      for(const slot of slots){
+        const pick=slot.panel.querySelector('select'), selected=slot.id||pick.value;
+        pick.replaceChildren(new Option('自动选择可用摄像头',''),...inventory.map((d,i)=>{
+          const opt=new Option(d.label||'摄像头 '+(i+1),d.deviceId);
+          opt.disabled=slots.some(other=>other!==slot&&other.id===d.deviceId);
+          return opt;
+        }));
+        pick.value=inventory.some(d=>d.deviceId===selected)?selected:'';
+      }
+    }catch{}
+  }
+  for(const slot of slots){
+  const {panel}=slot, video=panel.querySelector('video'),pick=panel.querySelector('select'),
+        toggle=panel.querySelector('button'),status=panel.querySelector('output');
+  const frame=video.parentElement,app=panel.closest('main'),key=panel.querySelector('.ico-wrap').textContent;
+  const tools=document.createElement('div');
+  tools.className='cam-tools';
+  tools.innerHTML='<button type="button" aria-label="缩小">−</button><button type="button" title="重置缩放和位置">1×</button><button type="button" aria-label="放大">＋</button><small>拖动画面平移</small><button type="button">放大画面</button>';
+  frame.after(tools);
+  const [minus,reset,plus,expand]=tools.querySelectorAll('button');
+  let zoom=1,x=0,y=0,drag=null;
+  function render(){
+    const w=frame.clientWidth,h=frame.clientHeight,ratio=video.videoWidth/video.videoHeight||16/9;
+    const clamp=(v,max)=>Math.sign(v)*Math.min(Math.abs(v),Math.max(0,max));
+    x=clamp(x,(Math.min(w,h*ratio)*zoom-w)/2);
+    y=clamp(y,(Math.min(h,w/ratio)*zoom-h)/2);
+    video.style.transform='translate('+x+'px,'+y+'px) scale('+zoom+')';
+    frame.classList.toggle('zoomed',zoom>1);
+    reset.textContent=zoom+'×';
+    minus.disabled=zoom<=1;plus.disabled=zoom>=4;
+    tools.querySelector('small').hidden=zoom===1;
+  }
+  minus.onclick=()=>{zoom=Math.max(1,zoom-0.5);render()};
+  plus.onclick=()=>{zoom=Math.min(4,zoom+0.5);render()};
+  reset.onclick=()=>{zoom=1;x=y=0;render()};
+  expand.onclick=()=>{
+    app.dataset.focus=app.dataset.focus===key?'':key;
+    for(const item of slots){
+      const active=item.panel.querySelector('.ico-wrap').textContent===app.dataset.focus;
+      item.panel.querySelector('.cam-tools button:last-child').textContent=active?'还原布局':'放大画面';
+    }
+  };
+  frame.onpointerdown=e=>{
+    if(zoom===1||!e.isPrimary||e.button!==0)return;
+    frame.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,x:e.clientX-x,y:e.clientY-y};
+  };
+  frame.onpointermove=e=>{
+    if(drag?.id!==e.pointerId)return;
+    x=e.clientX-drag.x;y=e.clientY-drag.y;render();
+  };
+  frame.onlostpointercapture=()=>{drag=null};
+  new ResizeObserver(render).observe(frame);
+  video.addEventListener('resize',render);
+  render();
+  let generation=0,stream=null,timer;
+  function release(){
+    clearInterval(timer);
+    if(stream)stream.getTracks().forEach(t=>t.stop());
+    stream=null;
+    reset.onclick();
+    video.srcObject=null;
+    video.hidden=true;
+    panel.classList.remove('live');
+    slot.id='';slot.pending=false;
+    toggle.textContent='开启预览';
+    toggle.setAttribute('aria-pressed','false');
+    refresh();
+  }
+  function close(){
+    generation++;release();
+    status.textContent='仅本机预览 · 已关闭';
+  }
+  async function start(id){
+    const other=slots.find(x=>x!==slot);
+    if(other.pending){status.textContent='请等另一机位启动后重试';pick.value=slot.id;return}
+    const g=++generation;
+    release();
+    if(!media?.getUserMedia){status.textContent='请使用本机地址或 HTTPS';return}
+    if(!id)id=inventory.find(d=>d.deviceId!==other.id)?.deviceId;
+    if(other.id&&(!id||id===other.id)){status.textContent='请接入或选择另一台摄像头';return}
+    slot.pending=true;slot.id=id||'';
+    toggle.textContent='取消';
+    status.textContent='等待摄像头授权…';
+    try{
+      const input=await media.getUserMedia({audio:false,video:{...(id?{deviceId:{exact:id}}:{}),width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}}});
+      if(g!==generation){input.getTracks().forEach(t=>t.stop());return}
+      stream=input;
+      const track=input.getVideoTracks()[0];
+      slot.id=track.getSettings().deviceId||id||track.label;
+      if(!slot.id||slot.id===other.id){release();status.textContent='无法区分设备，请手动选择不同摄像头';return}
+      track.onended=()=>{
+        if(g!==generation)return;
+        generation++;release();
+        status.textContent='摄像头已断开，请重新选择或关闭后重试';
+        refresh();
+      };
+      video.srcObject=input;
+      video.hidden=false;
+      await video.play();
+      if(g!==generation)return;
+      slot.pending=false;
+      toggle.textContent='关闭预览';
+      toggle.setAttribute('aria-pressed','true');
+      let last=-1;
+      function update(){
+        const live=!track.muted&&video.currentTime!==last&&video.readyState>=2;
+        last=video.currentTime;
+        panel.classList.toggle('live',live);
+        video.style.visibility=live?'visible':'hidden';
+        status.textContent=live?'本地预览 · '+video.videoWidth+' × '+video.videoHeight:'画面暂停，等待视频帧';
+      }
+      update();timer=setInterval(update,1500);
+      await refresh();
+    }catch(e){
+      if(g!==generation)return;
+      release();
+      status.textContent=({NotAllowedError:'未获授权，请检查浏览器和 macOS 的相机权限',NotFoundError:'未找到摄像头，请检查连接',NotReadableError:'摄像头无法读取，请检查是否被占用',OverconstrainedError:'所选摄像头不可用，请重新选择'})[e.name]||'视频未启动，请关闭后重试';
+      refresh();
+    }
+  }
+  toggle.onclick=()=>stream||slot.pending?close():start(pick.value);
+  pick.onchange=()=>{if(stream||slot.pending)start(pick.value)};
+  window.addEventListener('pagehide',close);
+  }
+  media?.addEventListener('devicechange',refresh);
+  refresh();
+})();
+</script>
+<script id="depth-ui">
+(()=>{
+ const el=id=>document.getElementById('d-'+id),btn=el('start'),note=el('note'),live=el('live');
+ const keys=['color','image','left','right'],cloud=el('cloud'),ctx=cloud.getContext('2d');
+ let x=320,y=240,seq=0,mode='off',pts,colors,yaw=0,pitch=0,zoom=1,drag;
+ const post=async(port,path)=>{
+   const r=await fetch('http://127.0.0.1:'+port+path,{method:'POST',credentials:'omit',signal:AbortSignal.timeout(5000)});
+   if(!r.ok)throw Error('服务返回 '+r.status);
+   return r.json();
+ };
+ for(const key of ['color','image'])el(key).onclick=e=>{
+   const b=e.target.getBoundingClientRect();
+   x=Math.max(0,Math.min(639,Math.floor(640*(e.clientX-b.left)/b.width)));
+   y=Math.max(0,Math.min(479,Math.floor(480*(e.clientY-b.top)/b.height)));
+ };
+ function draw(){
+   if(!pts)return;
+   const c=Math.cos(yaw),s=Math.sin(yaw),a=Math.cos(pitch),b=Math.sin(pitch);
+   ctx.fillStyle='#060c17';ctx.fillRect(0,0,640,480);
+   const im=ctx.getImageData(0,0,640,480),dst=new Uint32Array(im.data.buffer);
+   const zbuf=new Float32Array(dst.length).fill(Infinity);
+   for(let i=0,j=0;i<pts.length;i+=3,j++){
+     if(!(pts[i+2]>0))continue;
+     const X=pts[i],Y=pts[i+1],Z=pts[i+2]-.6;
+     const h=s*X+c*Z,d=b*Y+a*h+.6;
+     if(d<.03)continue;
+     const u=Math.round(320+zoom*360*(c*X-s*Z)/d),v=Math.round(240+zoom*360*(a*Y-b*h)/d);
+     if(u<1||u>=639||v<1||v>=479)continue;
+     const color=colors[(j%160)*4+Math.floor(j/160)*2560];
+     for(let row=-1;row<=1;row++)for(let col=-1;col<=1;col++){
+       const k=(v+row)*640+u+col;
+       if(d<zbuf[k]){zbuf[k]=d;dst[k]=color;}
+     }
+   }
+   ctx.putImageData(im,0,0);
+ }
+ cloud.onpointerdown=e=>{cloud.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch]};
+ cloud.onpointermove=e=>{if(drag){yaw=drag[2]+(e.clientX-drag[0])*.006;pitch=drag[3]+(e.clientY-drag[1])*.006;draw()}};
+ cloud.onlostpointercapture=()=>drag=null;
+ cloud.onwheel=e=>{e.preventDefault();zoom=Math.max(.25,Math.min(5,zoom*Math.exp(-e.deltaY*.002)));draw()};
+ cloud.ondblclick=()=>{yaw=pitch=0;zoom=1;draw()};
+ function reset(msg){
+   seq++;mode='off';btn.textContent='开启全部画面';live.hidden=true;note.textContent=msg;pts=colors=null;
+ }
+ async function update(id){
+   if(seq!==id)return;
+   try{
+     const d=await post(18435,'/frame/'+x+'/'+y);
+     if(seq!==id)return;
+     if(d.error)return reset(d.error);
+     if(!d.points)return reset('当前为旧版深度服务，请在相机终端按 Ctrl+C 后重新开启。');
+     const imgs=await Promise.all(keys.map(async key=>{
+       const img=new Image();img.src='data:image/jpeg;base64,'+d[key];await img.decode();return img;
+     }));
+     if(seq!==id)return;
+     const [u,v]=d.pixel;
+     keys.forEach((key,i)=>{
+       const g=el(key).getContext('2d');g.drawImage(imgs[i],0,0);
+       if((i===0&&d.hasRGB!==false)||(i===1&&d.hasRGB===false))colors=new Uint32Array(g.getImageData(0,0,640,480).data.buffer);
+       if(i<2){
+         g.beginPath();g.arc(u,v,10,0,2*Math.PI);
+         g.strokeStyle='black';g.lineWidth=6;g.stroke();g.strokeStyle='white';g.lineWidth=3;g.stroke();
+       }
+     });
+     pts=new Float32Array(Uint8Array.from(atob(d.points),t=>t.charCodeAt(0)).buffer);draw();
+     live.hidden=false;mode='on';btn.textContent='停止采集';
+     note.textContent=(d.hasRGB===false?'彩色离线 · 深度着色 · ':'')+(d.hasIR===false?'红外离线 · ':'')+'640 × 480 · 帧 '+d.frame+' · 深度有效率 '+d.valid+'%';
+     el('info').textContent='像素 ('+u+', '+v+') · 相机坐标 mm';
+     el('xyz').textContent=d.xyz?d.xyz.map((q,i)=>'XYZ'[i]+'  '+(q*1000).toFixed(1)).join('\n'):'无有效深度';
+     setTimeout(()=>update(id),100);
+   }catch(e){if(seq===id)reset('画面中断，请检查相机终端。')}
+ }
+ btn.onclick=async()=>{
+   if(mode==='waiting')return reset('已取消等待。若已弹出终端，请在其中按 Ctrl+C。');
+   if(mode==='on'){
+     reset('正在停止采集…');btn.disabled=true;
+     try{await post(18435,'/stop');note.textContent='已发送停止采集请求'}
+     catch(e){note.textContent='未确认停止，请在相机终端按 Ctrl+C'}
+     finally{btn.disabled=false}
+     return;
+   }
+   const id=++seq;mode='waiting';btn.textContent='取消等待';note.textContent='检查相机服务…';
+   try{
+     let state=await post(18436,'/start');
+     if(id!==seq)return;
+     if(state.error)return reset(state.error);
+     for(let n=0;!state.ready&&n<90;n++){
+       note.textContent='请在启动机械臂控制台的原终端输入 Mac 密码，正在等待相机…';
+       await new Promise(r=>setTimeout(r,1000));if(id!==seq)return;
+       state=await post(18436,'/status');if(id!==seq)return;if(state.error)return reset(state.error);
+     }
+     if(!state.ready)return reset('未收到相机数据，请查看相机终端。');
+     update(id);
+   }catch(e){if(id===seq)reset('无法连接相机启动器，请检查控制台终端和本地网络权限。')}
+ };
+ window.addEventListener('pagehide',()=>reset('预览已关闭，独立采集服务可能仍在运行。'));
+})();
+</script>
+</body>
+</html>
