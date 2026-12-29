@@ -10,7 +10,7 @@ esac
 PY="$PWD/.depth/bin/python"
 [ -x "$PY" ] || PY="$(command -v python3)" || exit 1
 if [ ! -f "$BIN" ]; then
-  echo "缺少原版后端，请按 README.md 配置真机"; exit 1
+  echo "请先运行一键安装增强版.command，再从宇树原版目录启动"; exit 1
 fi
 [ -x "$BIN" ] || chmod +x "$BIN" || exit 1
 exec "$PY" -I -B "$PWD/camera_launcher.py" "$BIN" --web-dir "$PWD/web" --calib "$PWD/config/joint_calib_right.txt" "$@"

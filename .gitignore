@@ -1,9 +1,9 @@
 /*
 !/.gitignore
-!/web/
-.DS_Store
 !/README.md
-!/preview.py
+!/web/
+/web/*
+!/web/index.html
 !/depth_camera.py
 !/camera_launcher.py
 !/capture.sh
@@ -11,6 +11,5 @@
 !/启动模拟臂.command
 !/启动控制台.command
 !/安装相机.command
-!/config/
-/config/*
-!/config/joint_calib_right.txt
+!/一键安装增强版.command
+!/install_patch.py
